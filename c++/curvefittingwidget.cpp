@@ -158,8 +158,20 @@ void CurveFittingWidget::onApplyFit()
     }
 
     // Apply to plot area (active dataset).
+    const bool multi = mainWin->datasets.size() > 1;
+    QString activeName = (multi && mainWin->activeDataset >= 0
+                          && mainWin->activeDataset < mainWin->datasets.size())
+        ? mainWin->datasets[mainWin->activeDataset].name : QString();
     mainWin->rightPanel->plotArea->applyCurveFitting(
-        xData, yData, result.fitFunction, result.equation, selectedType, xCol, yCol);
+        xData, yData, result.fitFunction, result.equation, selectedType, xCol, yCol,
+        activeName);
+
+    // Collect one summary block per fitted dataset for the result dialog.
+    QStringList summaries;
+    summaries << (activeName.isEmpty()
+        ? tr("%1\nR-squared: %2").arg(result.equation).arg(result.rSquared, 0, 'f', 4)
+        : tr("%1:\n%2\nR-squared: %3").arg(activeName, result.equation)
+              .arg(result.rSquared, 0, 'f', 4));
 
     // Fit every other loaded dataset the same way, so curve fitting mirrors
     // across all curves on the plot. Each extra fit is drawn in a darker red.
@@ -183,14 +195,15 @@ void CurveFittingWidget::onApplyFit()
         mainWin->rightPanel->plotArea->addFitCurve(
             oX, oRes.fitFunction, fitColor,
             selectedType + " Fit — " + mainWin->datasets[k].name + ": " + oRes.equation);
+        summaries << tr("%1:\n%2\nR-squared: %3").arg(mainWin->datasets[k].name,
+            oRes.equation).arg(oRes.rSquared, 0, 'f', 4);
     }
 
-    // Show result with R-squared
+    // Show result with R-squared for every fitted curve
     QMessageBox::information(this, tr("Fit Applied"),
-        tr("Applied %1 fit:\n\n%2\n\nR-squared: %3")
+        tr("Applied %1 fit:\n\n%2")
             .arg(selectedType)
-            .arg(result.equation)
-            .arg(result.rSquared, 0, 'f', 4));
+            .arg(summaries.join("\n\n")));
 }
 
 void CurveFittingWidget::onRemoveFit()

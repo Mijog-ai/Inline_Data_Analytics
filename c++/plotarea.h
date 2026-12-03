@@ -50,7 +50,8 @@ public:
 
     void applyCurveFitting(const QVector<double>& xData, const QVector<double>& yData,
                            std::function<double(double)> fitFunc, const QString& equation,
-                           const QString& fitType, const QString& xLabel, const QString& yLabel);
+                           const QString& fitType, const QString& xLabel, const QString& yLabel,
+                           const QString& legendName = QString());
     // Draw an additional fit curve (for an overlaid dataset) on the primary
     // y-axis in the given colour, so curve fitting mirrors across datasets.
     void addFitCurve(const QVector<double>& xData, std::function<double(double)> fitFunc,

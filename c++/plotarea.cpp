@@ -791,7 +791,8 @@ void PlotArea::plotData(const DataFrame& df, const QString& xColumn, const QStri
 
 void PlotArea::applyCurveFitting(const QVector<double>& xData, const QVector<double>& yData,
                                   std::function<double(double)> fitFunc, const QString& equation,
-                                  const QString& fitType, const QString& xLabel, const QString& yLabel)
+                                  const QString& fitType, const QString& xLabel, const QString& yLabel,
+                                  const QString& legendName)
 {
     Q_UNUSED(yData)
 
@@ -806,7 +807,9 @@ void PlotArea::applyCurveFitting(const QVector<double>& xData, const QVector<dou
     double step = (xMax - xMin) / (numPoints - 1);
 
     auto* fitSeries = new QLineSeries(this);
-    fitSeries->setName(fitType + " Fit: " + equation);
+    fitSeries->setName(legendName.isEmpty()
+        ? fitType + " Fit: " + equation
+        : fitType + " Fit — " + legendName + ": " + equation);
 
     QPen fitPen(QColor(255, 0, 0), 2.0, Qt::DashLine);
     fitSeries->setPen(fitPen);
@@ -2142,6 +2145,24 @@ void PlotArea::updateLegend()
 
             legendLayout->addSpacing(10);
         }
+    }
+
+    // Fit curves of the other (overlaid) datasets, each in its own colour.
+    for (auto* s : datasetFitSeries) {
+        if (!s)
+            continue;
+        const QColor c = s->pen().color();
+        auto* fitColorLabel = new QLabel(legendWidget);
+        fitColorLabel->setFixedSize(12, 12);
+        fitColorLabel->setStyleSheet(
+            QString("background-color: %1; border-radius: 2px;").arg(c.name()));
+        legendLayout->addWidget(fitColorLabel);
+
+        auto* fitLabel = new QLabel(s->name(), legendWidget);
+        fitLabel->setStyleSheet(QString("font-size: 9pt; color: %1;").arg(c.name()));
+        legendLayout->addWidget(fitLabel);
+
+        legendLayout->addSpacing(10);
     }
 
     legendLayout->addStretch();
