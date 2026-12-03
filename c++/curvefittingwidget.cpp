@@ -157,16 +157,53 @@ void CurveFittingWidget::onApplyFit()
         result = CurveFit::exponentialFit(xData, yData);
     }
 
-    // Apply to plot area
+    // Apply to plot area (active dataset).
+    const bool multi = mainWin->datasets.size() > 1;
+    QString activeName = (multi && mainWin->activeDataset >= 0
+                          && mainWin->activeDataset < mainWin->datasets.size())
+        ? mainWin->datasets[mainWin->activeDataset].name : QString();
     mainWin->rightPanel->plotArea->applyCurveFitting(
-        xData, yData, result.fitFunction, result.equation, selectedType, xCol, yCol);
+        xData, yData, result.fitFunction, result.equation, selectedType, xCol, yCol,
+        activeName);
 
-    // Show result with R-squared
+    // Collect one summary block per fitted dataset for the result dialog.
+    QStringList summaries;
+    summaries << (activeName.isEmpty()
+        ? tr("%1\nR-squared: %2").arg(result.equation).arg(result.rSquared, 0, 'f', 4)
+        : tr("%1:\n%2\nR-squared: %3").arg(activeName, result.equation)
+              .arg(result.rSquared, 0, 'f', 4));
+
+    // Fit every other loaded dataset the same way, so curve fitting mirrors
+    // across all curves on the plot. Each extra fit is drawn in a darker red.
+    for (int k = 0; k < mainWin->datasets.size(); ++k) {
+        if (k == mainWin->activeDataset)
+            continue;
+        DataFrame osub = mainWin->narrowToSelection(
+            mainWin->applyCurrentFilter(mainWin->datasets[k].data));
+        if (osub.isEmpty() || !osub.hasColumn(xCol) || !osub.hasColumn(yCol))
+            continue;
+        QVector<double> oX = osub.column(xCol);
+        QVector<double> oY = osub.column(yCol);
+        if (oX.isEmpty() || oY.isEmpty())
+            continue;
+
+        CurveFit::FitResult oRes = (selectedType == "Polynomial")
+            ? CurveFit::polynomialFit(oX, oY, degreeSpinbox->value())
+            : CurveFit::exponentialFit(oX, oY);
+
+        QColor fitColor = QColor(200, 0, 0).darker(100 + k * 40);
+        mainWin->rightPanel->plotArea->addFitCurve(
+            oX, oRes.fitFunction, fitColor,
+            selectedType + " Fit — " + mainWin->datasets[k].name + ": " + oRes.equation);
+        summaries << tr("%1:\n%2\nR-squared: %3").arg(mainWin->datasets[k].name,
+            oRes.equation).arg(oRes.rSquared, 0, 'f', 4);
+    }
+
+    // Show result with R-squared for every fitted curve
     QMessageBox::information(this, tr("Fit Applied"),
-        tr("Applied %1 fit:\n\n%2\n\nR-squared: %3")
+        tr("Applied %1 fit:\n\n%2")
             .arg(selectedType)
-            .arg(result.equation)
-            .arg(result.rSquared, 0, 'f', 4));
+            .arg(summaries.join("\n\n")));
 }
 
 void CurveFittingWidget::onRemoveFit()

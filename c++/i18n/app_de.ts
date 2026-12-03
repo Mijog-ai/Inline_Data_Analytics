@@ -246,8 +246,8 @@ Bestimmtheitsmaß R²: %3</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="118" />
-        <source>Data_Filter_plotter</source>
-        <translation>Datenfilter</translation>
+        <source>Scaling</source>
+        <translation>Skalierung</translation>
     </message>
     <message>
         <location filename="../mainwindow.cpp" line="124" />
