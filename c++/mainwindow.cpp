@@ -145,7 +145,7 @@ void MainWindow::retranslateUi()
     setWindowTitle(tr("Inline Analytical Tool"));
     showSmoothingAction->setText(tr("Smoothing_options"));
     showCommentAction->setText(tr("Add_Comment_plot"));
-    showFilterAction->setText(tr("Data_Filter_plotter"));
+    showFilterAction->setText(tr("Scaling"));
     showCurveFitAction->setText(tr("Curve Fitting"));
 }
 
